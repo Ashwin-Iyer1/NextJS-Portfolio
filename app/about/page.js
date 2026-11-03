@@ -35,7 +35,7 @@ export default function About() {
                 <Link href="/projects" className={styles.projectLink}>
                   projects
                 </Link>
-                 in portfolio risk, signal processing, on-device machine learning, and developer tools. I like making the reasoning behind a result as usable as the interface.
+                 {" "}in portfolio risk, signal processing, on-device machine learning, and developer tools. I like making the reasoning behind a result as usable as the interface.
               </p>
             </div>
 
