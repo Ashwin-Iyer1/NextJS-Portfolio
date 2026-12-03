@@ -2,141 +2,97 @@ import os
 import unittest
 from unittest.mock import Mock, patch
 
-from api_helpers import get_lastfm_top_tracks
+import api_helpers
+from api_helpers import get_spotify_top_tracks, get_spotify_user_token
+
+CREDS = {'spotifyClient': 'id', 'spotifySecret': 'secret'}
 
 
-class LastFmTopTracksTests(unittest.TestCase):
-    @patch.dict(os.environ, {'LAST_FM_KEY': 'test-key'}, clear=True)
+def _response(status, payload):
+    response = Mock(status_code=status)
+    response.json.return_value = payload
+    return response
+
+
+class SpotifyTopTracksTests(unittest.TestCase):
     @patch('api_helpers.requests.get')
-    def test_fetches_rolling_seven_day_top_tracks(self, mock_get):
-        response = Mock(status_code=200)
-        response.json.return_value = {
-            'toptracks': {
-                'track': [
-                    {'name': 'Track One', 'artist': {'name': 'Artist One'}},
-                    {'name': 'Track Two', 'artist': {'name': 'Artist Two'}},
-                ]
-            }
-        }
-        mock_get.return_value = response
+    def test_parses_top_tracks_with_covers(self, mock_get):
+        mock_get.return_value = _response(200, {
+            'items': [
+                {
+                    'name': 'Track One',
+                    'artists': [{'name': 'A'}, {'name': 'B'}],
+                    'album': {'images': [{'url': 'big'}, {'url': 'medium'}]},
+                },
+                {'name': 'Track Two', 'artists': [{'name': 'C'}], 'album': {'images': []}},
+            ]
+        })
 
-        songs = get_lastfm_top_tracks(2)
+        songs = get_spotify_top_tracks(2, bearer='tok')
 
-        self.assertEqual(
-            songs,
-            [['Track One', 'Artist One'], ['Track Two', 'Artist Two']],
-        )
+        self.assertEqual(songs, [['Track One', 'A, B', 'medium'], ['Track Two', 'C', None]])
         _, kwargs = mock_get.call_args
-        self.assertEqual(kwargs['params']['method'], 'user.gettoptracks')
-        self.assertEqual(kwargs['params']['period'], '7day')
-        self.assertEqual(kwargs['params']['limit'], 2)
-        self.assertEqual(kwargs['timeout'], 20)
+        self.assertEqual(kwargs['params'], {'time_range': 'short_term', 'limit': 2})
+        self.assertEqual(kwargs['headers']['Authorization'], 'Bearer tok')
 
-    @patch.dict(os.environ, {'LAST_FM_KEY': 'test-key'}, clear=True)
     @patch('api_helpers.requests.get')
-    def test_raises_for_api_error_hidden_in_json(self, mock_get):
-        response = Mock(status_code=200)
-        response.json.return_value = {
-            'error': 26,
-            'message': 'Suspended API key',
-        }
-        mock_get.return_value = response
+    def test_raises_on_api_error(self, mock_get):
+        mock_get.return_value = _response(403, {'error': {'status': 403, 'message': 'Insufficient client scope'}})
+        with self.assertRaisesRegex(RuntimeError, 'Spotify API error 403: Insufficient client scope'):
+            get_spotify_top_tracks(bearer='tok')
 
-        with self.assertRaisesRegex(RuntimeError, 'Last.fm API error 26'):
-            get_lastfm_top_tracks()
-
-    @patch.dict(os.environ, {'LAST_FM_KEY': 'test-key'}, clear=True)
-    @patch('api_helpers.time.time', return_value=2_000_000_000)
     @patch('api_helpers.requests.get')
-    def test_aggregates_recent_scrobbles_when_chart_is_empty(
-        self, mock_get, mock_time
-    ):
-        empty_chart = Mock(status_code=200)
-        empty_chart.json.return_value = {'toptracks': {'track': []}}
-        recent_page = Mock(status_code=200)
-        recent_page.json.return_value = {
-            'recenttracks': {
-                'track': [
-                    {'name': 'Song B', 'artist': {'#text': 'Artist B'}},
-                    {'name': 'Song A', 'artist': {'#text': 'Artist A'}},
-                    {'name': 'Song B', 'artist': {'#text': 'Artist B'}},
-                    {
-                        'name': 'Still Playing',
-                        'artist': {'#text': 'Artist C'},
-                        '@attr': {'nowplaying': 'true'},
-                    },
-                ],
-                '@attr': {'totalPages': '1'},
-            }
-        }
-        mock_get.side_effect = [empty_chart, recent_page]
+    def test_raises_on_empty_result(self, mock_get):
+        mock_get.return_value = _response(200, {'items': []})
+        with self.assertRaisesRegex(RuntimeError, 'no top tracks'):
+            get_spotify_top_tracks(bearer='tok')
 
-        songs = get_lastfm_top_tracks(2)
 
-        self.assertEqual(
-            songs,
-            [['Song B', 'Artist B'], ['Song A', 'Artist A']],
-        )
-        recent_params = mock_get.call_args_list[1].kwargs['params']
-        self.assertEqual(recent_params['method'], 'user.getrecenttracks')
-        self.assertEqual(recent_params['from'], 2_000_000_000 - 604_800)
-        self.assertEqual(mock_time.call_count, 1)
+class SpotifyUserTokenTests(unittest.TestCase):
+    @patch.dict(os.environ, {**CREDS, 'SPOTIFY_REFRESH_TOKEN': 'env-refresh'}, clear=True)
+    @patch('api_helpers._spotify_token_manager', side_effect=Exception('no db'))
+    @patch('api_helpers.requests.post')
+    def test_falls_back_to_env_refresh_token(self, mock_post, _):
+        mock_post.return_value = _response(200, {'access_token': 'fresh'})
 
-    @patch.dict(os.environ, {'LAST_FM_KEY': 'test-key'}, clear=True)
-    @patch('api_helpers.requests.get')
-    def test_uses_latest_nonempty_week_when_recent_history_is_empty(
-        self, mock_get
-    ):
-        payloads = [
-            {'toptracks': {'track': []}},
-            {'recenttracks': {'track': [], '@attr': {'totalPages': '1'}}},
-            {
-                'weeklychartlist': {
-                    'chart': [
-                        {'from': '100', 'to': '199'},
-                        {'from': '200', 'to': '299'},
-                    ]
-                }
-            },
-            {'weeklytrackchart': {'track': []}},
-            {
-                'weeklytrackchart': {
-                    'track': [
-                        {'name': 'Older Song', 'artist': {'#text': 'Older Artist'}}
-                    ]
-                }
-            },
-        ]
-        responses = []
-        for payload in payloads:
-            response = Mock(status_code=200)
-            response.json.return_value = payload
-            responses.append(response)
-        mock_get.side_effect = responses
+        self.assertEqual(get_spotify_user_token(), 'fresh')
+        data = mock_post.call_args.kwargs['data']
+        self.assertEqual(data, {'grant_type': 'refresh_token', 'refresh_token': 'env-refresh'})
 
-        songs = get_lastfm_top_tracks(10)
+    @patch.dict(os.environ, CREDS, clear=True)
+    @patch('api_helpers.requests.post')
+    def test_persists_rotated_refresh_token(self, mock_post):
+        manager = Mock()
+        manager.load_tokens.return_value = {'refresh_token': 'old'}
+        mock_post.return_value = _response(200, {'access_token': 'fresh', 'refresh_token': 'new'})
 
-        self.assertEqual(songs, [['Older Song', 'Older Artist']])
-        requested_methods = [
-            call.kwargs['params']['method'] for call in mock_get.call_args_list
-        ]
-        self.assertEqual(
-            requested_methods,
-            [
-                'user.gettoptracks',
-                'user.getrecenttracks',
-                'user.getweeklychartlist',
-                'user.getweeklytrackchart',
-                'user.getweeklytrackchart',
-            ],
-        )
-        self.assertEqual(mock_get.call_args_list[3].kwargs['params']['from'], '200')
-        self.assertEqual(mock_get.call_args_list[4].kwargs['params']['from'], '100')
+        with patch.object(api_helpers, '_spotify_token_manager', return_value=manager):
+            self.assertEqual(get_spotify_user_token(), 'fresh')
+
+        manager.save_tokens.assert_called_once_with({'refresh_token': 'new'})
+
+    @patch.dict(os.environ, CREDS, clear=True)
+    @patch('api_helpers.requests.post')
+    def test_raises_when_refresh_rejected(self, mock_post):
+        mock_post.return_value = _response(400, {'error': 'invalid_grant', 'error_description': 'Refresh token revoked'})
+        manager = Mock()
+        manager.load_tokens.return_value = {'refresh_token': 'old'}
+        with patch.object(api_helpers, '_spotify_token_manager', return_value=manager):
+            with self.assertRaisesRegex(RuntimeError, 'Refresh token revoked'):
+                get_spotify_user_token()
+
+    @patch.dict(os.environ, CREDS, clear=True)
+    def test_raises_without_refresh_token(self):
+        manager = Mock()
+        manager.load_tokens.return_value = {}
+        with patch.object(api_helpers, '_spotify_token_manager', return_value=manager):
+            with self.assertRaisesRegex(RuntimeError, 'spotify_setup.py'):
+                get_spotify_user_token()
 
     @patch.dict(os.environ, {}, clear=True)
-    def test_raises_when_api_key_is_missing(self):
-        with self.assertRaisesRegex(RuntimeError, 'LAST_FM_KEY'):
-            get_lastfm_top_tracks()
+    def test_raises_without_client_credentials(self):
+        with self.assertRaisesRegex(RuntimeError, 'spotifyClient'):
+            get_spotify_user_token()
 
 
 if __name__ == '__main__':

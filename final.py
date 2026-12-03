@@ -1,8 +1,7 @@
 from api_helpers import (
-    get_github_repos, 
-    get_lastfm_top_tracks, 
-    get_spotify_bearer, 
-    get_cover_image
+    get_github_repos,
+    get_spotify_top_tracks,
+    get_serapi_image,
 )
 from portfolio_operations import update_songs, update_repos
 
@@ -17,25 +16,19 @@ def main():
     else:
         print("No repos found or error occurred.")
 
-    # 2. Update Top Songs
+    # 2. Update Top Songs (Spotify returns album art with each track)
     print("\nUpdating Top Songs...")
-    songs = get_lastfm_top_tracks(10)
+    songs = get_spotify_top_tracks(10)
 
-    print("Fetching cover art...")
-    bearer = get_spotify_bearer()
-
-    songs_with_covers = []
     for song in songs:
-        # song is [name, artist]
-        cover_url = get_cover_image(song, bearer)
-        # Append cover to the list: [name, artist, cover_url]
-        song_entry = song + [cover_url]
-        songs_with_covers.append(song_entry)
-        print(f"Processed: {song[0]}")
+        # song is [name, artist, cover_url]
+        if not song[2]:
+            print(f"No Spotify cover for {song[0]}, trying Google...")
+            song[2] = get_serapi_image(song)
 
-    if not update_songs(songs_with_covers):
+    if not update_songs(songs):
         raise RuntimeError("Failed to update the Songs table.")
-        
+
     print("\n--- Update Complete ---")
 
 if __name__ == "__main__":

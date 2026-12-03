@@ -128,7 +128,7 @@ The workflows and the secret names they reference (names verified against the YA
 |---|---|---|---|
 | `hourly-data.yml` | `7 * * * *` | `hourly.py` (WakaTime + Oura) | `DATABASE_URL`, `WAKA_CLIENT_ID`, `WAKA_CLIENT_SECRET`, `OURA_CLIENT_ID`, `OURA_CLIENT_SECRET` |
 | `kalshi-hourly.yml` | `23 * * * *` | `kalshi_hourly.py` | `DATABASE_URL`, `KALSHI_ACCESS_KEY`, `KALSHI_ACCESS_SIGNATURE` |
-| `daily-final.yml` | `41 6 * * *` | `final.py` (repos + songs) | `DATABASE_URL`, `SPOTIFY_CLIENT`, `SPOTIFY_SECRET`, `GOOGLE_KEY`, `LAST_FM_KEY` |
+| `daily-final.yml` | `41 6 * * *` | `final.py` (repos + songs) | `DATABASE_URL`, `SPOTIFY_CLIENT`, `SPOTIFY_SECRET`, `GOOGLE_KEY` (Spotify refresh token via `spotify_setup.py` → `api_tokens`) |
 
 Create all 11 secrets — values flow Heroku → GitHub without being printed. Run from the repo root:
 

@@ -1,10 +1,6 @@
 import os
 import requests
 import base64
-import json
-import time
-from collections import Counter
-from datetime import datetime, timezone
 from typing import List, Dict, Optional, Tuple
 
 # from dotenv import load_dotenv
@@ -182,163 +178,113 @@ def get_github_repos() -> List[Tuple[str, str, str]]:
     return repo_list
 
 
-# --- Last.fm ---
+# --- Spotify top tracks ---
 
-def get_lastfm_top_tracks(num_songs: int = 10) -> List[List[str]]:
+SPOTIFY_TOKEN_URL = 'https://accounts.spotify.com/api/token'
+SPOTIFY_TOP_TRACKS_URL = 'https://api.spotify.com/v1/me/top/tracks'
+SPOTIFY_TOKEN_SERVICE = 'spotify'
+
+
+def _spotify_token_manager():
+    # Imported lazily so this module stays importable without a database driver.
+    from token_manager import TokenManager
+    return TokenManager(SPOTIFY_TOKEN_SERVICE)
+
+
+def get_spotify_user_token() -> str:
     """
-    Fetch the rolling seven-day top tracks from Last.fm for user 'turtlecap'.
-    If there are no recent scrobbles, use the latest non-empty completed week
-    so the portfolio is not left with a stale or empty songs section.
-    Returns a list of [song_name, artist_name].
+    Exchange the stored Spotify refresh token (scope user-top-read) for a
+    fresh access token. The refresh token comes from the api_tokens table
+    (written by spotify_setup.py), falling back to SPOTIFY_REFRESH_TOKEN.
+    If Spotify rotates the refresh token, the new one is saved to the DB.
 
-    Raises RuntimeError when Last.fm rejects the request or returns an
-    unexpected response. This prevents the scheduled workflow from appearing
-    successful when the songs were not refreshed.
+    Raises RuntimeError when credentials are missing or the refresh fails.
     """
-    api_key = os.getenv('LAST_FM_KEY') or os.getenv('last_fm_key')
-    if not api_key:
-        raise RuntimeError("Last.fm API key not found (expected LAST_FM_KEY).")
+    client_id = os.getenv('spotifyClient')
+    client_secret = os.getenv('spotifySecret')
+    if not client_id or not client_secret:
+        raise RuntimeError("Spotify credentials not found (expected spotifyClient/spotifySecret).")
 
-    url = 'https://ws.audioscrobbler.com/2.0/'
-    params = {
-        'method': 'user.gettoptracks',
-        'user': 'turtlecap',
-        'api_key': api_key,
-        'format': 'json',
-        'period': '7day',
-        'limit': num_songs,
-    }
+    manager = None
+    stored = {}
+    try:
+        manager = _spotify_token_manager()
+        stored = manager.load_tokens() or {}
+    except Exception as e:
+        print(f"Could not load Spotify tokens from the database: {e}")
 
-    def request_lastfm(request_params: Dict) -> Dict:
-        try:
-            response = requests.get(url, params=request_params, timeout=20)
-            response_data = response.json()
-        except (requests.RequestException, ValueError) as e:
-            raise RuntimeError(f"Unable to fetch Last.fm data: {e}") from e
+    refresh_token = stored.get('refresh_token') or os.getenv('SPOTIFY_REFRESH_TOKEN')
+    if not refresh_token:
+        raise RuntimeError(
+            "No Spotify refresh token. Run `python3 spotify_setup.py` once "
+            "or set SPOTIFY_REFRESH_TOKEN."
+        )
 
-        if not isinstance(response_data, dict):
-            raise RuntimeError("Last.fm returned an unexpected response.")
-        if response.status_code != 200 or 'error' in response_data:
-            error_code = response_data.get('error', response.status_code)
-            message = response_data.get('message', 'Unknown Last.fm error')
-            raise RuntimeError(f"Last.fm API error {error_code}: {message}")
-        return response_data
+    auth = base64.b64encode(f"{client_id}:{client_secret}".encode()).decode()
+    try:
+        response = requests.post(
+            SPOTIFY_TOKEN_URL,
+            headers={'Authorization': f'Basic {auth}'},
+            data={'grant_type': 'refresh_token', 'refresh_token': refresh_token},
+            timeout=20,
+        )
+        token_data = response.json()
+    except (requests.RequestException, ValueError) as e:
+        raise RuntimeError(f"Unable to refresh Spotify token: {e}") from e
 
-    data = request_lastfm(params)
+    if response.status_code != 200 or 'access_token' not in token_data:
+        raise RuntimeError(
+            f"Spotify token refresh failed ({response.status_code}): "
+            f"{token_data.get('error_description') or token_data.get('error')}"
+        )
 
-    tracks = data.get('toptracks', {}).get('track', [])
-    if not isinstance(tracks, list):
-        tracks = [tracks] if tracks else []
+    new_refresh = token_data.get('refresh_token')
+    if new_refresh and new_refresh != refresh_token and manager is not None:
+        manager.save_tokens({**stored, 'refresh_token': new_refresh})
 
-    # Last.fm sometimes returns an empty pre-aggregated seven-day chart even
-    # while recent scrobbles are public. Build the same rolling chart from the
-    # raw seven-day scrobble history in that case.
-    if not tracks:
-        print("Last.fm's seven-day chart was empty; aggregating recent scrobbles...")
-        recent_params = {
-            'method': 'user.getrecenttracks',
-            'user': 'turtlecap',
-            'api_key': api_key,
-            'format': 'json',
-            'from': int(time.time()) - (7 * 24 * 60 * 60),
-            'limit': 200,
-            'page': 1,
-        }
-        track_counts = Counter()
-        total_pages = 1
+    return token_data['access_token']
 
-        while recent_params['page'] <= total_pages:
-            recent_data = request_lastfm(recent_params)
-            recent_tracks = recent_data.get('recenttracks', {})
-            page_tracks = recent_tracks.get('track', [])
-            if not isinstance(page_tracks, list):
-                page_tracks = [page_tracks] if page_tracks else []
 
-            for track in page_tracks:
-                if track.get('@attr', {}).get('nowplaying') == 'true':
-                    continue
-                name = track.get('name')
-                artist_data = track.get('artist', {})
-                artist = artist_data.get('#text') or artist_data.get('name')
-                if name and artist:
-                    track_counts[(name, artist)] += 1
+def get_spotify_top_tracks(num_songs: int = 10, time_range: str = 'short_term',
+                           bearer: Optional[str] = None) -> List[List[Optional[str]]]:
+    """
+    Fetch the authorized user's top tracks from Spotify.
+    time_range: short_term (~4 weeks), medium_term (~6 months), long_term (~1 year).
+    Returns a list of [song_name, artist_names, cover_url_or_None].
 
-            attributes = recent_tracks.get('@attr', {})
-            try:
-                total_pages = min(int(attributes.get('totalPages', 1)), 50)
-            except (TypeError, ValueError):
-                total_pages = 1
-            recent_params['page'] += 1
+    Raises RuntimeError on API errors or an empty result, so the scheduled
+    workflow fails loudly instead of silently leaving stale songs.
+    """
+    bearer = bearer or get_spotify_user_token()
+    try:
+        response = requests.get(
+            SPOTIFY_TOP_TRACKS_URL,
+            headers={'Authorization': f'Bearer {bearer}'},
+            params={'time_range': time_range, 'limit': num_songs},
+            timeout=20,
+        )
+        data = response.json()
+    except (requests.RequestException, ValueError) as e:
+        raise RuntimeError(f"Unable to fetch Spotify top tracks: {e}") from e
 
-        if track_counts:
-            songs_list = []
-            for (name, artist), play_count in track_counts.most_common(num_songs):
-                print(f"{name} by {artist} ({play_count} plays)")
-                songs_list.append([name, artist])
-            return songs_list
-
-        print("No scrobbles in the last seven days; finding the latest active week...")
-        chart_list = request_lastfm({
-            'method': 'user.getweeklychartlist',
-            'user': 'turtlecap',
-            'api_key': api_key,
-            'format': 'json',
-        }).get('weeklychartlist', {}).get('chart', [])
-        if not isinstance(chart_list, list):
-            chart_list = [chart_list] if chart_list else []
-
-        def chart_start(chart: Dict) -> int:
-            try:
-                return int(chart.get('from', 0))
-            except (TypeError, ValueError):
-                return 0
-
-        for chart in sorted(chart_list, key=chart_start, reverse=True)[:52]:
-            start = chart.get('from')
-            end = chart.get('to')
-            if not start or not end:
-                continue
-            weekly_data = request_lastfm({
-                'method': 'user.getweeklytrackchart',
-                'user': 'turtlecap',
-                'api_key': api_key,
-                'format': 'json',
-                'from': start,
-                'to': end,
-            })
-            weekly_tracks = weekly_data.get('weeklytrackchart', {}).get('track', [])
-            if not isinstance(weekly_tracks, list):
-                weekly_tracks = [weekly_tracks] if weekly_tracks else []
-
-            songs_list = []
-            for track in weekly_tracks[:num_songs]:
-                name = track.get('name')
-                artist_data = track.get('artist', {})
-                artist = artist_data.get('#text') or artist_data.get('name')
-                if name and artist:
-                    songs_list.append([name, artist])
-            if songs_list:
-                start_date = datetime.fromtimestamp(int(start), timezone.utc).date()
-                end_date = datetime.fromtimestamp(int(end), timezone.utc).date()
-                print(f"Using Last.fm chart for {start_date} through {end_date}.")
-                for name, artist in songs_list:
-                    print(f"{name} by {artist}")
-                return songs_list
-
-        raise RuntimeError("Last.fm has no non-empty weekly track chart in the past year.")
+    if response.status_code != 200:
+        message = (data.get('error') or {}).get('message') if isinstance(data, dict) else None
+        raise RuntimeError(f"Spotify API error {response.status_code}: {message or 'Unknown error'}")
 
     songs_list = []
-    for track in tracks[:num_songs]:
+    for track in data.get('items', [])[:num_songs]:
         name = track.get('name')
-        artist_data = track.get('artist', {})
-        artist = artist_data.get('name') or artist_data.get('#text')
-        if not name or not artist:
+        artists = ', '.join(a['name'] for a in track.get('artists', []) if a.get('name'))
+        if not name or not artists:
             continue
-        print(f"{name} by {artist}")
-        songs_list.append([name, artist])
+        images = (track.get('album') or {}).get('images') or []
+        # Prefer the medium (~300px) image, fall back to the first.
+        cover = images[1]['url'] if len(images) > 1 else (images[0]['url'] if images else None)
+        print(f"{name} by {artists}")
+        songs_list.append([name, artists, cover])
 
     if not songs_list:
-        raise RuntimeError("Last.fm returned tracks without names or artists.")
+        raise RuntimeError(f"Spotify returned no top tracks for time_range={time_range}.")
 
     return songs_list
 

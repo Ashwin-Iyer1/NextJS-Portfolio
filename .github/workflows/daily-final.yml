@@ -1,12 +1,14 @@
-# Daily content refresh: GitHub repo list -> "repos" table; Last.fm top-10
-# weekly tracks + cover art (Spotify, SerpApi fallback) -> "Songs" table
+# Daily content refresh: GitHub repo list -> "repos" table; Spotify top-10
+# tracks (short_term, ~4 weeks) + album art (SerpApi fallback) -> "Songs" table.
+# Spotify's refresh token lives in the api_tokens table (run spotify_setup.py
+# once); SPOTIFY_REFRESH_TOKEN is an optional fallback secret
 # (runs final.py, the former Heroku Procfile worker).
 #
 # NOTE: On public repos, GitHub auto-disables scheduled workflows after 60 days
 # without repository activity. workflow_dispatch below is the manual escape hatch
 # (Actions tab -> this workflow -> "Run workflow") and re-enables the schedule.
 #
-# Daily (not hourly) on purpose: sources are a weekly Last.fm chart, a
+# Daily (not hourly) on purpose: sources are a multi-week Spotify chart, a
 # slow-moving GitHub repo list, and quota-limited SerpApi fallback.
 # Some legacy helpers read lowercase env names (spotifyClient, google_key);
 # GitHub secret names are case-insensitive, so store them as the underscore
@@ -52,5 +54,5 @@ jobs:
           spotifyClient: ${{ secrets.SPOTIFY_CLIENT }}
           spotifySecret: ${{ secrets.SPOTIFY_SECRET }}
           google_key: ${{ secrets.GOOGLE_KEY }}
-          LAST_FM_KEY: ${{ secrets.LAST_FM_KEY }}
+          SPOTIFY_REFRESH_TOKEN: ${{ secrets.SPOTIFY_REFRESH_TOKEN }}
         run: python final.py
