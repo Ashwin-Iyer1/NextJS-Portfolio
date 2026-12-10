@@ -1,12 +1,11 @@
 import { projects } from './projects';
 
 const github = 'https://github.com/Ashwin-Iyer1/';
-const demo = id => `/demos/${id}/index.html`;
-const preview = id => `/project-previews/${id}.png`;
 
 // Public source only. This is an editorial registry, independent of the old database.
-const studies = projects.filter(p => p.source.startsWith(github)).map(p => ({
-  repo: p.source.slice(github.length).split('/')[0],
+const studies = projects.map(p => ({
+  repo: new URL(p.source).pathname.split('/')[2],
+  source: p.source,
   title: p.title,
   category: p.discipline === 'Quant & data' ? 'Mathematics & markets' : 'Software & systems',
   summary: p.description,
@@ -15,19 +14,32 @@ const studies = projects.filter(p => p.source.startsWith(github)).map(p => ({
   limitation: p.limitations,
   attribution: p.role,
   tags: p.tags,
-  demo: p.demo,
   caseStudy: `/projects/${p.slug}`,
-  artSlug: p.slug,
 }));
 
 const collection = [
+  {
+    repo: 'Canvas-Sidebar', title: 'Canvas To-Do Sidebar', category: 'Software & systems',
+    summary: 'A Chrome extension that shows Canvas assignments, announcements, course progress, and personal tasks in a sidebar.',
+    tags: ['JavaScript', 'Canvas LMS', 'Chrome extensions'],
+  },
+  {
+    repo: 'neuron-explorer', title: 'Neuron explorer', category: 'Machine learning',
+    summary: 'An explorer for comparing model rollouts after perturbing individual MLP neurons in Qwen3.5-4B.',
+    tags: ['Python', 'Model interpretability', 'Qwen'],
+  },
+  {
+    repo: 'ScottWuCardGame', title: 'Card Target Sprint', category: 'Interactive products',
+    summary: 'A timed solo card game where players combine cards with arithmetic to reach a target number.',
+    tags: ['Arithmetic', 'Web game'],
+  },
   {
     repo: 'MLProjects', title: 'Experiment observatory', category: 'Machine learning',
     summary: 'Inspect the decisions behind a classifier: thresholds, cohorts, errors, and the cost of a false positive.',
     contribution: 'A reproducible Titanic experiment fits preprocessing only on training data. The browser explores saved held-out predictions, ROC curves, confusion matrices, and row-level errors.',
     evidence: '179 held-out passengers; 80.45% accuracy and 0.8394 ROC AUC on this split. Twelve Python and eight numerical JavaScript tests.',
     limitation: 'One historical passenger-level split, with no leaderboard or causal claim. Older MNIST and traffic experiments have separate documented boundaries.',
-    tags: ['Python', 'Evaluation', 'Data leakage'], demo: demo('ml-observatory'), image: preview('ml-observatory'),
+    tags: ['Python', 'Evaluation', 'Data leakage'],
   },
   {
     repo: 'TikTok-Video-Creator', title: 'Splitframe video studio', category: 'Software & systems',
@@ -35,15 +47,15 @@ const collection = [
     contribution: 'A local Python service handles bounded uploads, fit/crop previews, audio selection, cancellable FFmpeg jobs, and MP4 downloads. Every finished clip is checked with FFprobe.',
     evidence: 'Fourteen Python tests and three browser workflows exercise actual rendering, frame counts, pixel layout, audio, cancellation, and downloads.',
     limitation: 'Requires local Python and FFmpeg. Ten-minute source limit; no URL downloader, captions, or social publishing. Original experiments remain in the history and inert archive.',
-    tags: ['Python', 'FFmpeg', 'Media pipelines'], image: preview('splitframe'), runtime: 'Local Python + FFmpeg',
+    tags: ['Python', 'FFmpeg', 'Media pipelines'],
   },
   {
     repo: 'IVTrading', title: 'Volatility workbench', category: 'Mathematics & markets',
     summary: 'Solve implied volatility, compare it with historical volatility, and inspect covered-call payoffs.',
     contribution: 'Black–Scholes inversion checks price bounds before solving. Editable close prices drive sample historical volatility; Greeks and payoff curves explain what changes with each assumption.',
     evidence: 'Ten numerical tests, including inversion and payoff identities. Impossible premiums block analysis and export.',
-    limitation: 'Synthetic scenarios and a European constant-volatility model. Payoffs are not backtests; American exercise, assignment, and live trading are outside the demo.',
-    tags: ['Numerical methods', 'Options', 'JavaScript'], demo: demo('volatility'), image: preview('volatility'),
+    limitation: 'Synthetic scenarios and a European constant-volatility model. Payoffs are not backtests; American exercise, assignment, and live trading are outside the model scope.',
+    tags: ['Numerical methods', 'Options', 'JavaScript'],
   },
   {
     repo: 'studentsdrivesafe', title: 'Road-signal review studio', category: 'Machine learning',
@@ -51,7 +63,7 @@ const collection = [
     contribution: 'CSV validation, channel plots, exact 100-row windows, cancellable inference, threshold exploration, and JSON/CSV exports make the model inspectable.',
     evidence: 'The actual 68,097-parameter model runs locally with artifact hash verification. Six contract tests and browser checks cover inference, imports, stale runs, and cancellation.',
     limitation: 'A research replay, with synthetic examples. Training sensor units and independent evaluation are unavailable; scores are not calibrated road-safety assurances.',
-    tags: ['TensorFlow.js', 'Web Workers', 'Signals'], demo: demo('sensor-review'),
+    tags: ['TensorFlow.js', 'Web Workers', 'Signals'],
   },
   {
     repo: 'PolymarketArbitrage', title: 'Complete-set depth lab', category: 'Mathematics & markets',
@@ -59,7 +71,7 @@ const collection = [
     contribution: 'Matched ask-depth fills replace headline-price arithmetic. Quantity sensitivity and a reconciled cost breakdown sit beside a searchable archive of 54 historical market descriptions.',
     evidence: 'Ten JavaScript and six Python tests; thin liquidity and stale snapshots produce explicit failure states.',
     limitation: 'Order books are synthetic. Archived descriptions do not establish executable opportunities. Illustrative costs are not a current exchange fee schedule.',
-    tags: ['Order books', 'Simulation', 'Python'], demo: demo('market-depth'), image: preview('market-depth'),
+    tags: ['Order books', 'Simulation', 'Python'],
   },
   {
     repo: 'GPTvsGeminiTrader', title: 'Model comparison studio', category: 'Mathematics & markets',
@@ -67,7 +79,7 @@ const collection = [
     contribution: 'A replay engine applies next-observation execution, fees and slippage, then exposes equity, drawdown, overlap, and position contributions. Experiments can be imported and exported.',
     evidence: 'Eleven numerical and four Python tests. Identical selections reconcile to identical equity and 100% overlap.',
     limitation: 'The default selections and prices are hand-authored synthetic data, not GPT or Gemini output or evidence of model performance. Broker integrations are separate.',
-    tags: ['Experiment design', 'Portfolio math', 'Replay'], demo: demo('model-comparison'), image: preview('model-comparison'),
+    tags: ['Experiment design', 'Portfolio math', 'Replay'],
   },
   {
     repo: 'Chess-Bot-using-OpenCV', title: 'Chess vision workbench', category: 'Machine learning',
@@ -75,7 +87,7 @@ const collection = [
     contribution: 'OpenCV template matching proposes independent square candidates. Crop and orientation controls preserve the source image; explicit FEN fields and python-chess validate the reviewed position.',
     evidence: 'Fourteen Python tests. The synthetic starting board produces 32 pieces and 20 legal moves; missing-king and crop errors are surfaced.',
     limitation: 'Template-specific recognition, not an unseen-image accuracy benchmark. Position validity cannot prove the image was read correctly or recover move history.',
-    tags: ['OpenCV', 'Python', 'Human review'], runtime: 'Local Python service',
+    tags: ['OpenCV', 'Python', 'Human review'],
   },
   {
     repo: 'Interview-Prep', title: 'Interview rehearsal studio', category: 'Interactive products',
@@ -83,15 +95,15 @@ const collection = [
     contribution: 'Nine original prompts, topic filters, a timer, stable-ID drafts, review invalidation, and validated session import/export form an offline practice workflow.',
     evidence: 'Eight JavaScript and five HTTP tests; browser verification covers persistence, edits after review, missing data, and mobile layout.',
     limitation: 'Rubrics are for self-review, not automated grading or hiring predictions. The separate legacy AI and speech integrations were not exercised with live credentials.',
-    tags: ['Practice tools', 'State management', 'Accessibility'], demo: demo('interview'), image: preview('interview'),
+    tags: ['Practice tools', 'State management', 'Accessibility'],
   },
   {
     repo: 'Game-Pigeon-Anagrams', title: 'Anagram atelier', category: 'Interactive products',
     summary: 'Explore a rack of letters, practice hidden solutions, and see which physical tile each answer consumes.',
     contribution: 'A trie search runs in a worker, while an independent Python counter solver checks parity. Repeated letters, blank tiles, hints, saved progress, and result exports are supported.',
     evidence: 'Ten JavaScript and seven Python tests; the original 43,117-entry wordlist is retained. Three repeated letters map to distinct tiles.',
-    limitation: 'The historical dictionary is not an official GamePigeon word list and has unverified provenance. The demo does not control a phone or mouse.',
-    tags: ['Tries', 'Web Workers', 'Algorithms'], demo: '/demos/anagrams/web/index.html', image: preview('anagrams'),
+    limitation: 'The historical dictionary is not an official GamePigeon word list and has unverified provenance. Inputs are entered manually.',
+    tags: ['Tries', 'Web Workers', 'Algorithms'],
   },
   {
     repo: 'Pomodoro-App', title: 'Focus studio', category: 'Interactive products',
@@ -99,7 +111,7 @@ const collection = [
     contribution: 'A shared deadline-based timer handles pause, resume, skipped rounds, and configurable breaks. The browser includes a real display preview and typed command simulator.',
     evidence: 'Nine unit/host tests and four browser workflows, plus TypeScript, SDK manifest validation, and a portable Miniapp package.',
     limitation: 'Physical glasses and microphone were not tested. Browser reload resets a running session; the current Miniapp SDK is beta.',
-    tags: ['TypeScript', 'Timers', 'Wearables'], demo: demo('focus'),
+    tags: ['TypeScript', 'Timers', 'Wearables'],
   },
   {
     repo: 'Email-Writer-with-web-search', title: 'Correspondence research studio', category: 'Interactive products',
@@ -107,7 +119,7 @@ const collection = [
     contribution: 'Local extraction, URL validation, deduplication, editable templates, and stale-review checks lead to formula-safe CSV and individual unsent EML exports.',
     evidence: 'Fifteen Python/HTTP tests and five browser workflows, including real draft downloads and narrow-screen layout.',
     limitation: 'A local Python service is required. Search is a manual handoff; the studio does not scrape live sites or send messages.',
-    tags: ['Python', 'Parsing', 'Review workflows'], image: preview('correspondence'), runtime: 'Local Python service',
+    tags: ['Python', 'Parsing', 'Review workflows'],
   },
   {
     repo: 'insta_following_order', title: 'Following atlas', category: 'Interactive products',
@@ -115,7 +127,7 @@ const collection = [
     contribution: 'Local JSON import normalizes official and legacy formats, deduplicates usernames, and supports search, comparison, pagination, and CSV/JSON export.',
     evidence: 'Nine model tests and five browser workflows use real file inputs and downloads. The viewer has a no-network content policy.',
     limitation: 'Presence changes do not prove a follow or unfollow, and usernames cannot identify renamed accounts. No signed-in collection was tested.',
-    tags: ['Data normalization', 'Privacy', 'Comparison'], demo: 'https://ashwin-iyer1.github.io/insta_following_order/',
+    tags: ['Data normalization', 'Privacy', 'Comparison'],
   },
   {
     repo: 'insta_confirm_action', title: 'Action guard', category: 'Software & systems',
@@ -123,15 +135,15 @@ const collection = [
     contribution: 'A bounded, accessible confirmation queue handles fetch and XHR, request aborts, timeouts, and unknown operations. The test bench uses the actual guard with an in-memory transport.',
     evidence: 'Five classifier tests and nine browser workflows. Cancelling one queued request and approving another results in exactly one mock delivery.',
     limitation: 'The extension is a convenience layer, not a security boundary. No signed-in Instagram or installed-extension test was performed.',
-    tags: ['Browser extensions', 'HTTP', 'Accessibility'], demo: '/demos/action-guard/demo.html', image: preview('action-guard'),
+    tags: ['Browser extensions', 'HTTP', 'Accessibility'],
   },
   {
     repo: 'Oura-message-bot', title: 'Daily brief explorer', category: 'Interactive products',
     summary: 'Trace a daily wellness summary back to the exact day and source coverage behind each statement.',
     contribution: 'Deterministic facts, explicit missing data, bounded pagination, token refresh, and delivery acknowledgments support a standalone day-by-day HTML explorer.',
     evidence: 'Twenty-one Python tests and four browser workflows cover exact-day gaps, failures, exports, and responsive presentation.',
-    limitation: 'The public demo contains fictional records. Authenticated Oura, AI, and Telegram services were not called during verification.',
-    tags: ['API integration', 'Data quality', 'Python'], demo: demo('oura-brief'), image: preview('oura-brief'),
+    limitation: 'The sample records are fictional. Authenticated Oura, AI, and Telegram services were not called during verification.',
+    tags: ['API integration', 'Data quality', 'Python'],
   },
   {
     repo: 'openai_merch_bot', title: 'Catalog evidence observatory', category: 'Software & systems',
@@ -139,7 +151,7 @@ const collection = [
     contribution: 'A bounded non-executing extractor retains explicit availability evidence and decimal prices by currency. Standalone HTML reports support filters, paired snapshots, and evidence downloads.',
     evidence: 'Twelve Python tests and four browser workflows. An unsupported current storefront is rejected instead of producing fabricated inventory.',
     limitation: 'The original storefront redirects as of October 16, 2026. Demo products are fictional; this is a saved-catalog workbench, not a live purchase bot.',
-    tags: ['Parsing', 'Provenance', 'Python'], demo: demo('catalog-evidence'), image: preview('catalog-evidence'),
+    tags: ['Parsing', 'Provenance', 'Python'],
   },
   {
     repo: 'ArbitrageFinder', title: 'Settlement lab', category: 'Mathematics & markets',
@@ -148,7 +160,7 @@ const collection = [
     evidence: 'Seven Python tests include Python/JavaScript parity. Equal-odds and three-way examples expose rounding and losing stakes.',
     limitation: 'Historical odds and synthetic examples only. Results assume matching settlement rules and accepted legs, with no wagering functionality.',
     attribution: 'Fork improvements · upstream daankoning/ArbitrageFinder (GPL-2.0)',
-    tags: ['Allocation', 'Numerical parity', 'Fork'], demo: demo('settlement'), image: preview('settlement'),
+    tags: ['Allocation', 'Numerical parity', 'Fork'],
   },
   {
     repo: 'pm-tradingdesk', title: 'Order-book replay lab', category: 'Mathematics & markets',
@@ -157,7 +169,7 @@ const collection = [
     evidence: 'Ten JavaScript and six mocked API tests; a sequence gap freezes the preview until a fresh snapshot restores it.',
     limitation: 'Synthetic normalized events, without a live exchange adapter or latency claim. Separately launched upstream bots have their own behavior.',
     attribution: 'Fork improvements · upstream williamhao99/pm-tradingdesk',
-    tags: ['Event streams', 'Order books', 'Fork'], demo: demo('orderbook'), image: preview('orderbook'),
+    tags: ['Event streams', 'Order books', 'Fork'],
   },
   {
     repo: 'SkyblockSniper', title: 'Auction snapshot review', category: 'Mathematics & markets',
@@ -166,7 +178,7 @@ const collection = [
     evidence: 'Eleven Python tests; the browser exposes peer comparisons, fee changes, empty filters, and export state.',
     limitation: 'Bundled auctions are synthetic. Asking prices are not sales evidence, and display identity cannot establish hidden NBT attributes.',
     attribution: 'Fork improvements · upstream csjh/SkyblockSniper',
-    tags: ['Data validation', 'Comparables', 'Fork'], demo: demo('auction-review'), image: preview('auction-review'),
+    tags: ['Data validation', 'Comparables', 'Fork'],
   },
   {
     repo: 'Pothole-detector', title: 'Sensor model inspection toolkit', category: 'Machine learning',
@@ -174,7 +186,7 @@ const collection = [
     contribution: 'Strict six-channel CSV validation, true 100-row windows, interactive reports, threshold exploration, and a raw-row split planner expose the original model’s assumptions.',
     evidence: 'Eight tests plus actual saved-weight CPU inference. Generated reports retain model artifact hashes and descriptive label agreement.',
     limitation: 'Training metadata and independent validation are unavailable. The historical shuffled overlapping split is not an independent performance estimate.',
-    tags: ['TensorFlow.js', 'Evaluation', 'CLI'], runtime: 'Node.js CLI',
+    tags: ['TensorFlow.js', 'Evaluation', 'CLI'],
   },
   {
     repo: 'ScreenFence', title: 'ScreenFence', category: 'Software & systems',
@@ -182,7 +194,7 @@ const collection = [
     contribution: 'Width presets, custom profiles, saved preferences, and a 15-second trial sit alongside recovery behavior and the emergency release hotkey.',
     evidence: 'Thirty-one geometry/configuration assertions and a Release build with zero warnings; an offscreen preview was rendered and inspected.',
     limitation: 'Designed for one 1920×1080 display and a supported classic taskbar. Active desktop enforcement and recovery were not invoked in this update.',
-    tags: ['C#', 'Windows', 'Recovery'], runtime: 'Windows desktop app',
+    tags: ['C#', 'Windows', 'Recovery'],
   },
   {
     repo: 'AskGPT', title: 'KOReader reading notebook', category: 'Software & systems',
@@ -191,7 +203,7 @@ const collection = [
     evidence: 'Sixty-eight LuaJIT assertions exercise actual plugin code with UI/network fixtures; all runtime Lua files compile.',
     limitation: 'No physical KOReader device or authenticated provider test. Keys and notes use the reader’s standard unencrypted LuaSettings storage.',
     attribution: 'Fork improvements · upstream drewbaumann/AskGPT',
-    tags: ['Lua', 'KOReader', 'Fork'], runtime: 'KOReader plugin',
+    tags: ['Lua', 'KOReader', 'Fork'],
   },
   {
     repo: 'marketviewr.koreader', title: 'Market view for KOReader', category: 'Software & systems',
@@ -199,7 +211,7 @@ const collection = [
     contribution: 'Sorted, deduplicated bars, flat-series geometry, sanitized provider failures, and stale-request guards improve the chart and its plugin lifecycle.',
     evidence: 'Forty-eight LuaJIT assertions cover graph, API, and viewer behavior. The monochrome renderer was inspected and the plugin packaged.',
     limitation: 'Physical hardware and authenticated provider calls remain untested. Synchronous requests can briefly block the reader UI.',
-    tags: ['Lua', 'Charts', 'KOReader'], runtime: 'KOReader plugin',
+    tags: ['Lua', 'Charts', 'KOReader'],
   },
   {
     repo: 'sushi-showdown', title: 'Sushi showdown', category: 'Interactive products',
@@ -207,7 +219,7 @@ const collection = [
     contribution: 'Editable practice scores, nicknames, ties, safe CSV snapshots, and guarded asynchronous updates complement the real room and permission flow.',
     evidence: 'Unit, isolated PostgreSQL, browser, and local Worker/D1 integration checks cover stale updates, room isolation, and practice mode without API calls.',
     limitation: 'The linked practice room uses fictional local data. Production database records were not modified during verification.',
-    tags: ['React', 'PostgreSQL', 'Cloudflare'], demo: 'https://sushi-showdown.vercel.app/?practice=1',
+    tags: ['React', 'PostgreSQL', 'Cloudflare'],
   },
   {
     repo: 'Northeastern-Co-op-Prestige-Hunt', title: 'Pairwise preference lab', category: 'Interactive products',
@@ -215,7 +227,7 @@ const collection = [
     contribution: 'A default local lab makes the ranking mechanics visible. The opt-in database path uses signed vote tokens, replay protection, and atomic paired Elo updates.',
     evidence: 'Seven model tests and five PostgreSQL integration tests include 32 concurrent votes, a same-nonce race, and forced-failure rollback.',
     limitation: 'Preference scores do not establish employer quality or individual outcomes. The new production migration was not applied during this update.',
-    tags: ['Elo', 'Transactions', 'Next.js'], runtime: 'Local Next.js app',
+    tags: ['Elo', 'Transactions', 'Next.js'],
   },
   {
     repo: 'homereadypro', title: 'HomeReady scenario planner', category: 'Interactive products',
@@ -224,7 +236,7 @@ const collection = [
     evidence: 'Six model tests and two production browser workflows, including the zero-interest case and no external data requests.',
     limitation: 'An educational scenario tool, not a lending decision, quote, or eligibility assessment. No financial records or credentials are needed.',
     attribution: 'HackUTD team: Dhyan, Ashwin, Spandan · scenario studio extension',
-    tags: ['React', 'Scenario modeling', 'Hackathon'], demo: 'https://ashwin-iyer1.github.io/homereadypro/',
+    tags: ['React', 'Scenario modeling', 'Hackathon'],
   },
   {
     repo: '7110A-Website', title: '7110A robotics archive', category: 'Robotics & archives',
@@ -233,7 +245,7 @@ const collection = [
     evidence: 'Six route-model tests and five production browser tests, including an actual archived GLB render and live deployment verification.',
     limitation: 'Historical team work. Large model downloads are optional, and generated routes are educational sketches without physical robot validation.',
     attribution: '7110A team archive · original team attribution retained',
-    tags: ['Three.js', 'Blockly', 'Team robotics'], demo: 'https://ashwin-iyer1.github.io/7110A-Website/',
+    tags: ['Three.js', 'Blockly', 'Team robotics'],
   },
   {
     repo: '7110A_Code', title: 'Drivetrain & control lab', category: 'Robotics & archives',
@@ -242,7 +254,7 @@ const collection = [
     evidence: 'Twelve math/control tests cover closed paths, settling, and timeout behavior. The companion’s source and hashes are pinned in the team website.',
     limitation: 'The original repository stays archived. The companion is published through 7110A-Website; its assumed plant is not hardware validation.',
     attribution: 'Archived team code, including KDalela · separate educational companion',
-    tags: ['Control systems', 'Kinematics', 'Team robotics'], demo: 'https://ashwin-iyer1.github.io/7110A-Website/code-lab/index.html',
+    tags: ['Control systems', 'Kinematics', 'Team robotics'],
   },
   {
     repo: 'tiktodv4', title: 'Retry & scheduling lab', category: 'Software & systems',
@@ -251,7 +263,7 @@ const collection = [
     evidence: 'Sixteen JavaScript and five Python tests cover Retry-After, deadlines, cancellation, and invalid input. Original archive bytes are verified against the historical commit.',
     limitation: 'Synthetic transport only. This does not contact a social service or reproduce the original automation; the fork’s upstream has no declared license.',
     attribution: 'Fork history · kangoka/tiktodv3; new local educational successor',
-    tags: ['Scheduling', 'Retry logic', 'Simulation'], demo: demo('retry-lab'), image: preview('retry-lab'),
+    tags: ['Scheduling', 'Retry logic', 'Simulation'],
   },
   {
     repo: 'ReactPortfolio', title: 'Earlier portfolio archive', category: 'Robotics & archives',
@@ -259,15 +271,15 @@ const collection = [
     contribution: 'A searchable original-project directory adds filters, shareable views, project details, and reading-list export, with an explicit link to the current portfolio.',
     evidence: 'Four model tests and four production browser workflows; the live Pages deployment is verified. Original sources and attribution remain visible.',
     limitation: 'Historical content is presented as an archive, not a current résumé or claim that old integrations are still operational.',
-    tags: ['React', 'Archive', 'Information design'], demo: 'https://ashwin-iyer1.github.io/ReactPortfolio/',
+    tags: ['React', 'Archive', 'Information design'],
   },
   {
     repo: 'NextJS-Portfolio', title: 'This portfolio', category: 'Reference & publishing',
-    summary: 'A source-backed portfolio connecting project stories, working demos, and inspectable technical evidence.',
-    contribution: 'Curated case studies and this complete public directory share a responsive Next.js shell. Published demo bundles retain exact source commits and file hashes.',
-    evidence: 'Production browser checks cover routes, filtering, navigation, mobile layout, and the bytes of the published demo artifacts.',
-    limitation: 'Demo snapshots are pinned releases; each project explains whether it uses synthetic examples, saved research, or a local runtime.',
-    tags: ['Next.js', 'Provenance', 'Playwright'], caseStudy: '/projects',
+    summary: 'A personal portfolio covering software, research, and engineering work.',
+    contribution: 'Projects and case studies are rendered from a local registry with direct links to their source repositories.',
+    evidence: 'Production browser checks cover routes, filtering, navigation, and mobile layout.',
+    limitation: 'The collection focuses on publicly shareable work.',
+    tags: ['Next.js', 'Provenance', 'Playwright'],
   },
   {
     repo: 'resume', title: 'Résumé source & publication', category: 'Reference & publishing',
@@ -280,7 +292,7 @@ const collection = [
   },
   {
     repo: 'Ashwin-Iyer1', title: 'GitHub profile', category: 'Reference & publishing',
-    summary: 'A concise entry point to the public work, with direct project, source, and demonstration links.',
+    summary: 'A concise entry point to the public work, with links to projects and source.',
     contribution: 'A source-grounded showcase replaces the old badge-heavy profile and distinguishes personal implementation, fork improvements, and team research.',
     evidence: 'Links lead to the actual repositories and portfolio studies. The obsolete scheduled statistics rewrite has been removed.',
     limitation: 'A navigation and attribution document, not an additional software product.',
@@ -291,7 +303,7 @@ const collection = [
 export const explorerProjects = [...studies, ...collection].map(p => ({
   ...p,
   id: p.repo.toLowerCase(),
-  source: github + p.repo,
+  source: p.source ?? github + p.repo,
   attribution: p.attribution || 'Personal project · implementation & maintenance',
 }));
 export const projectCategories = ['All disciplines', 'Mathematics & markets', 'Machine learning', 'Software & systems', 'Interactive products', 'Robotics & archives', 'Reference & publishing'];

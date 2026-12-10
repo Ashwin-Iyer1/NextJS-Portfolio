@@ -10,10 +10,6 @@ export const additionalProjects = [
       "An interactive laboratory for Fourier decomposition: draw a waveform, reconstruct it with harmonics, and inspect amplitude, phase, and approximation error.",
     tags: ["JavaScript", "Fourier analysis", "Numerical methods"],
     source: "https://github.com/Ashwin-Iyer1/FourierSeries",
-    demo: "/demos/fourier/index.html",
-    demoLabel: "Open the signal lab",
-    demoNote:
-      "The transform and reconstruction run in your browser. Presets and drawn signals are educational inputs, not recorded measurements.",
     role: "Personal mathematical implementation",
     status: "Interactive mathematical tool",
     facts: [
@@ -89,11 +85,7 @@ export const additionalProjects = [
       "A reusable React library for Oura data, with a synthetic-data gallery and a more resilient loading pipeline for independent collections.",
     tags: ["React", "TypeScript", "Data visualization"],
     source: "https://github.com/Ashwin-Iyer1/oura-npm",
-    live: "https://www.npmjs.com/package/oura-stats-visualizer",
-    demo: "/demos/oura/index.html",
-    demoLabel: "Explore the chart gallery",
-    demoNote:
-      "The gallery uses synthetic wellness data. It needs no Oura account or token and contains no personal health records.",
+    resource: { href: "https://www.npmjs.com/package/oura-stats-visualizer", label: "npm package" },
     role: "Personal library & API integration",
     status: "React library + example gallery",
     facts: [
@@ -146,7 +138,7 @@ export const additionalProjects = [
       {
         title: "Make examples reproducible",
         detail:
-          "Synthetic fixture data makes the public demo deterministic and keeps health records and API tokens out of the portfolio.",
+          "The example dataset uses synthetic fixtures to keep chart behavior reproducible without personal health records.",
       },
     ],
     evidence: [
@@ -177,10 +169,6 @@ export const additionalProjects = [
       "An interactive draft board that connects player projections, positional scarcity, roster fit, and a snake-draft schedule to an explainable decision.",
     tags: ["Python", "TypeScript", "Decision models"],
     source: "https://github.com/Ashwin-Iyer1/FantasyDraft",
-    demo: "/demos/fantasy-draft/index.html",
-    demoLabel: "Open the draft board",
-    demoNote:
-      "Uses the repository’s September 1, 2026 projection snapshot and stated draft assumptions. It does not connect to an ESPN league or execute picks in ESPN.",
     role: "Personal model & decision interface",
     status: "Historical draft-planning tool",
     facts: [
@@ -258,10 +246,6 @@ export const additionalProjects = [
       "A local contact-data workspace with CSV validation, personalized draft previews, duplicate checks, and controlled exports, built alongside an Electron enrichment app.",
     tags: ["JavaScript", "Electron", "Data validation"],
     source: "https://github.com/Ashwin-Iyer1/row2reach",
-    demo: "/demos/row2reach/index.html",
-    demoLabel: "Open the contact studio",
-    demoNote:
-      "Start with fictional contacts or inspect CSV locally. The studio uploads nothing, calls no enrichment services, and sends no email.",
     role: "Personal desktop app & data tooling",
     status: "Electron application + browser workspace",
     facts: [
@@ -309,7 +293,7 @@ export const additionalProjects = [
       {
         title: "Share the fix with the desktop application",
         detail:
-          "The CSV parser is used by the existing editor and merge flow, so the improved demo is backed by a production data-handling improvement.",
+          "The CSV parser is used by the existing editor and merge flow, so both paths enforce the same validation.",
       },
       {
         title: "Keep preparation independently usable",

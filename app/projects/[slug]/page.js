@@ -1,8 +1,6 @@
 import Link from "next/link";
-import Image from "next/image";
 import { notFound } from "next/navigation";
 import { projects, getProject } from "../../data/projects";
-import ProjectArtwork from "../../components/ProjectArtwork";
 import styles from "./study.module.css";
 
 export function generateStaticParams() {
@@ -75,30 +73,15 @@ export default async function ProjectStudy({ params }) {
           <p className={styles.kicker}>{project.kicker}</p>
           <p className={styles.description}>{project.description}</p>
           <div className={styles.actions}>
-            {project.demo && (
-              <a className="button-primary" href={project.demo}>
-                {project.demoLabel}
-                <span aria-hidden="true"> ↗</span>
-              </a>
-            )}
             <EvidenceLink href={project.source} className={styles.textLink}>
               Explore source
             </EvidenceLink>
-            {project.live && (
-              <EvidenceLink href={project.live} className={styles.textLink}>
-                {slug === "equity-volatility"
-                  ? "Read presentation"
-                  : "Project website"}
+            {project.resource && (
+              <EvidenceLink href={project.resource.href} className={styles.textLink}>
+                {project.resource.label}
               </EvidenceLink>
             )}
           </div>
-          <p className={styles.demoNote}>
-            {project.demoNote ||
-              "Collaborative research, with the original presentation and source linked directly."}
-          </p>
-        </div>
-        <div className={styles.art}>
-          <ProjectArtwork slug={slug} category={project.status} />
         </div>
       </header>
       <dl className={styles.facts}>
@@ -126,8 +109,7 @@ export default async function ProjectStudy({ params }) {
         aria-labelledby="overview-title"
       >
         <div>
-          <p className={styles.eyebrow}>01 / The problem</p>
-          <h2 id="overview-title">{project.kicker}</h2>
+          <h2 id="overview-title">Overview</h2>
         </div>
         <div className={styles.prose}>
           <p>{project.problem}</p>
@@ -139,17 +121,7 @@ export default async function ProjectStudy({ params }) {
         id="workflow"
         aria-labelledby="workflow-title"
       >
-        <div className={styles.sectionHead}>
-          <div>
-            <p className={styles.eyebrow}>02 / In practice</p>
-            <h2 id="workflow-title">Follow the workflow.</h2>
-          </div>
-          {project.demo && (
-            <a href={project.demo} className={styles.textLink}>
-              {project.demoLabel} ↗
-            </a>
-          )}
-        </div>
+        <h2 id="workflow-title">Workflow</h2>
         <ol className={styles.steps}>
           {project.workflow.map((step, index) => (
             <li key={step}>
@@ -158,45 +130,13 @@ export default async function ProjectStudy({ params }) {
             </li>
           ))}
         </ol>
-        {project.demo && (
-          <figure className={styles.productPreview}>
-            <a href={project.demo} aria-label={`Open ${project.title} demo`}>
-              <Image
-                src={`/Images/project-previews/${slug}.png`}
-                alt={`${project.title} interface with example inputs and results`}
-                width={1440}
-                height={900}
-                sizes="(max-width: 700px) 100vw, 90vw"
-              />
-            </a>
-            <figcaption>
-              Actual interface ·{" "}
-              {slug === "factor-risk" || slug === "fantasy-draft"
-                ? "Public research snapshot"
-                : "Example data"}
-              . Open the demo to change the inputs and inspect the results.
-            </figcaption>
-          </figure>
-        )}
-        {project.demo && (
-          <div className={styles.tryPanel}>
-            <div>
-              <strong>A working interface, ready to explore.</strong>
-              <p>{project.demoNote}</p>
-            </div>
-            <a href={project.demo} className="button-primary">
-              Launch demo ↗
-            </a>
-          </div>
-        )}
       </section>
       <section
         id="architecture"
         className={styles.section}
         aria-labelledby="architecture-title"
       >
-        <p className={styles.eyebrow}>03 / Under the hood</p>
-        <h2 id="architecture-title">How the pieces fit.</h2>
+        <h2 id="architecture-title">Architecture</h2>
         <ol className={styles.pipeline}>
           {project.architecture.map((stage, index) => (
             <li key={stage.title}>
@@ -212,8 +152,7 @@ export default async function ProjectStudy({ params }) {
         className={styles.section}
         aria-labelledby="decisions-title"
       >
-        <p className={styles.eyebrow}>04 / Engineering judgment</p>
-        <h2 id="decisions-title">Decisions & tradeoffs.</h2>
+        <h2 id="decisions-title">Decisions & tradeoffs</h2>
         <div className={styles.decisions}>
           {project.decisions.map((decision) => (
             <div key={decision.title}>
@@ -228,8 +167,7 @@ export default async function ProjectStudy({ params }) {
         className={styles.section}
         aria-labelledby="evidence-title"
       >
-        <p className={styles.eyebrow}>05 / Inspect the work</p>
-        <h2 id="evidence-title">Evidence, with context.</h2>
+        <h2 id="evidence-title">Evidence</h2>
         <div className={styles.evidence}>
           {project.evidence.map((item) => (
             <EvidenceLink
@@ -249,8 +187,7 @@ export default async function ProjectStudy({ params }) {
       </section>
       <section className={styles.related} aria-labelledby="related-title">
         <div>
-          <p className={styles.eyebrow}>Keep exploring</p>
-          <h2 id="related-title">More selected work.</h2>
+          <h2 id="related-title">Related projects</h2>
         </div>
         {related.map((item) => (
           <Link key={item.slug} href={`/projects/${item.slug}`}>

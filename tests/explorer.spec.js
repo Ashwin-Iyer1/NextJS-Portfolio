@@ -1,105 +1,66 @@
-import { test, expect } from '@playwright/test';
-import { createHash } from 'node:crypto';
-import { explorerProjects } from '../app/data/explorerProjects';
-import { explorerDemos } from '../scripts/explorer-demo-config.mjs';
+import { expect, test } from "@playwright/test";
+import { explorerProjects } from "../app/data/explorerProjects";
 
-test('directory covers the public inventory with unique, attributed entries', async ({ page }) => {
-  expect(explorerProjects).toHaveLength(39);
-  expect(new Set(explorerProjects.map(p => p.repo)).size).toBe(39);
-  await page.goto('/projects/explore');
-  await expect(page.getByRole('status')).toHaveText('39 of 39 repositories');
-  await expect(page.locator('article')).toHaveCount(39);
-  await page.getByRole('searchbox').fill('Fourier');
-  await expect(page.getByRole('status')).toHaveText('1 of 39 repositories');
-  await expect(page.locator('article')).toHaveAttribute('id', 'fourierseries');
-  await page.getByLabel('Discipline', { exact: true }).selectOption('Software & systems');
-  await expect(page.getByRole('heading', { name: 'No matching projects' })).toBeVisible();
-  await page.getByRole('button', { name: 'Clear filters', exact: true }).click();
-  await expect(page.locator('article')).toHaveCount(39);
-});
-
-test('filter URLs survive reload and back navigation without database calls', async ({ page }) => {
-  let databaseCalls = 0;
-  page.on('request', r => { if (new URL(r.url()).pathname === '/api/data') databaseCalls++; });
-  await page.goto('/projects/explore?discipline=Machine+learning&mode=browser');
-  await expect(page.locator('article')).toHaveCount(2);
-  await page.getByRole('searchbox').fill('Titanic');
-  await expect(page.locator('article')).toHaveCount(1);
-  await expect(page).toHaveURL(/q=Titanic/);
-  await page.reload();
-  await expect(page.getByRole('searchbox')).toHaveValue('Titanic');
-  await page.getByLabel('How to explore').selectOption('local');
-  await expect(page.getByRole('heading', { name: 'No matching projects' })).toBeVisible();
-  await page.goBack();
-  await expect(page.locator('article')).toHaveCount(1);
-  await expect(page.getByLabel('How to explore')).toHaveValue('browser');
-  expect(databaseCalls).toBe(0);
-});
-
-for (const width of [390, 1440]) test(`directory navigation and details remain usable at ${width}px`, async ({ page }) => {
-  const errors = []; page.on('pageerror', e => errors.push(e.message));
-  await page.setViewportSize({ width, height: 1000 });
-  await page.goto('/projects/explore?mode=local&q=video');
-  await expect(page.getByRole('heading', { level: 2, name: 'Splitframe video studio' })).toBeVisible();
-  await page.locator('summary').click();
-  await expect(page.getByText(/Every finished clip is checked with FFprobe/)).toBeVisible();
-  await expect(page.getByRole('link', { name: /Run locally/ })).toHaveAttribute('href', /TikTok-Video-Creator#readme/);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
-  await page.getByRole('button', { name: 'Reset filters' }).click();
-  await expect(page.locator('article')).toHaveCount(39);
-  await expect(page.locator('nav[aria-label="Primary"] a[aria-current="page"]')).toHaveText('Projects');
-  expect(errors).toEqual([]);
-  if (width === 1440) {
-    await page.goto('/projects/explore');
-    await expect(page.getByRole('status')).toHaveText('39 of 39 repositories');
-    await page.screenshot({ path: 'docs/project-directory.png' });
-  }
-});
-
-test('new demo bundles and preview images match pinned provenance', async ({ request }) => {
-  for (const demo of explorerDemos) {
-    const root = `/demos/${demo.id}/`;
-    const response = await request.get(root + 'provenance.json'); expect(response.ok()).toBe(true);
-    const manifest = await response.json();
-    expect(manifest.repository).toBe(`https://github.com/Ashwin-Iyer1/${demo.repo}`);
-    expect(manifest.workingPreview).toBe(false); expect(manifest.commit).toMatch(/^[a-f0-9]{40}$/);
-    for (const [file, digest] of Object.entries(manifest.files)) {
-      const response = await request.get(root + file); expect(response.ok(), root + file).toBe(true);
-      expect(createHash('sha256').update(await response.body()).digest('hex'), root + file).toBe(digest);
+test("Projects renders the complete grid without fetching repository data", async ({ page }) => {
+  const databaseRequests = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname === "/api/data") {
+      databaseRequests.push(request.url());
     }
-  }
-  const response = await request.get('/project-previews/provenance.json');
-  for (const image of await response.json()) {
-    const response = await request.get('/project-previews/' + image.file); expect(response.ok()).toBe(true);
-    expect(createHash('sha256').update(await response.body()).digest('hex')).toBe(image.sha256);
-  }
+  });
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/projects");
+  const cards = page.locator("#page-content article");
+  await expect(cards).toHaveCount(explorerProjects.length);
+  await expect(cards.getByRole("link", { name: /GitHub repository for/ })).toHaveCount(explorerProjects.length);
+  await expect(cards.locator("a[href*='/demos/'], img, picture, svg")).toHaveCount(0);
+  expect(await cards.nth(0).evaluate((card) => card.offsetTop)).toBe(await cards.nth(1).evaluate((card) => card.offsetTop));
+  expect(databaseRequests).toEqual([]);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const first = await cards.nth(0).boundingBox();
+  const second = await cards.nth(1).boundingBox();
+  expect(second.y).toBeGreaterThanOrEqual(first.y + first.height);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+
+  await cards.first().getByText("Details", { exact: true }).click();
+  await expect(cards.first().locator("details")).toHaveAttribute("open", "");
 });
 
-for (const demo of explorerDemos) test(`${demo.id} nested-path demo loads without missing resources`, async ({ page }) => {
-  const errors = [], failed = [], external = [];
-  page.on('pageerror', e => errors.push(e.message));
-  page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
-  page.on('response', response => { if (response.status() >= 400) failed.push(`${response.status()} ${response.url()}`); });
-  page.on('request', request => { if (/^https?:/.test(request.url()) && new URL(request.url()).hostname !== 'localhost') external.push(request.url()); });
-  await page.setViewportSize({ width: 390, height: 900 });
-  await page.goto(`/demos/${demo.id}/${demo.entry || 'index.html'}`);
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  await expect(page.getByRole('complementary', { name: 'Project context' })).toBeVisible();
-  if (demo.id === 'anagrams') await expect(page.locator('#dictionary')).toContainText('43,117');
-  if (demo.id === 'ml-observatory') await expect(page.locator('#scope')).toContainText('179');
-  if (demo.id === 'interview') await expect(page.getByRole('link', { name: 'Local AI workflow setup' })).toHaveAttribute('href', /github.com.*#readme/);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
-  expect(errors).toEqual([]); expect(failed).toEqual([]); expect(external).toEqual([]);
+test("search and discipline filters share a URL and open the relevant case study", async ({ page }) => {
+  await page.goto("/projects");
+  await page.getByLabel("Discipline").selectOption("Mathematics & markets");
+  const search = page.getByRole("searchbox", { name: "Search projects" });
+  await search.fill("Fourier");
+  await expect(page.getByRole("status")).toHaveText("1 project");
+  await expect(page).toHaveURL(/discipline=Mathematics.*&q=Fourier/);
+  await page.reload();
+  await expect(search).toHaveValue("Fourier");
+  await page.getByRole("link", { name: "Fourier signal lab", exact: true }).click();
+  await expect(page).toHaveURL(/\/projects\/fourier-lab$/);
 });
 
-test('classifier demo preserves its cohort and threshold interactions after packaging', async ({ page }) => {
-  await page.goto('/demos/ml-observatory/index.html');
-  await expect(page.locator('#scope')).toContainText('179');
-  await page.getByLabel('Recorded sex').selectOption('female');
-  await page.getByLabel('Passenger class').selectOption('1');
-  await expect(page.locator('#scope')).toContainText('15');
-  await page.locator('#threshold').fill('1');
-  await expect(page.locator('#threshold-value')).toHaveText('1.00');
-  await page.getByRole('button', { name: 'Reset view' }).click();
-  await expect(page.locator('#scope')).toContainText('179');
+test("old project directory links preserve search and repo anchors", async ({ page }) => {
+  await page.goto("/projects/explore?q=fourier#fourierseries");
+  await expect(page).toHaveURL(/\/projects\?q=fourier#fourierseries$/);
+  await expect(page.locator("#fourierseries")).toBeVisible();
+});
+
+test("the project grid is readable before JavaScript loads", async ({ browser, baseURL }) => {
+  const page = await browser.newPage({ javaScriptEnabled: false, baseURL });
+  await page.goto("/projects");
+  await expect(page.locator("#page-content article")).toHaveCount(explorerProjects.length);
+  await page.close();
+});
+
+test("deleted demo and preview URLs return 404", async ({ request }) => {
+  for (const path of [
+    "/demos/factor-risk/index.html",
+    "/demos/anagrams/web/index.html",
+    "/Images/project-previews/factor-risk.png",
+    "/project-previews/anagrams.png",
+  ]) {
+    expect((await request.get(path)).status(), path).toBe(404);
+  }
 });

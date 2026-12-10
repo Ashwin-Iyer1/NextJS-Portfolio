@@ -323,14 +323,18 @@ test("Glacier stays fixed despite obsolete accent preferences while themes persi
   await expectFixedGlacier("rgb(156, 201, 223)");
 });
 
-test("selected work opens substantive case studies and labels concept art", async ({ page }) => {
+test("selected work links to case studies without artwork or demos", async ({ page }) => {
   await openReturningVisit(page);
   const work = page.getByRole("region", { name: "Selected work" });
-  for (const [title, slug, demo] of [["Equity factor risk model","factor-risk",/^\/demos\//],["Fourier signal lab","fourier-lab",/^\/demos\//],["NUCoop","nucoop","https://fine-tuned-resume-grading-model.vercel.app/"],["Firmware workbench","firmware-workbench",/^\/demos\//]]) {
-    await expect(work.getByRole("link", { name: `${title} case study`, exact: true })).toHaveAttribute("href", `/projects/${slug}`);
-    await expect(work.getByRole("link", { name: `Try ${title}`, exact: true })).toHaveAttribute("href", demo);
+  for (const [title, slug] of [
+    ["Equity factor risk model", "factor-risk"],
+    ["Fourier signal lab", "fourier-lab"],
+    ["NUCoop", "nucoop"],
+    ["Firmware workbench", "firmware-workbench"],
+  ]) {
+    await expect(work.getByRole("link", { name: title, exact: true })).toHaveAttribute("href", `/projects/${slug}`);
   }
-  await expect(work.getByText(/Concept illustration/)).toHaveCount(4);
+  await expect(work.locator("img, svg, a[href*='/demos/']")).toHaveCount(0);
 });
 
 test("unavailable live widgets keep navigation usable and offer working retry controls", async ({

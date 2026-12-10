@@ -1,28 +1,14 @@
 # Ashwin Iyer — portfolio
 
-A Next.js portfolio for software engineering, mathematical tools, and quantitative research. The project collection is curated locally and stays usable without the repository database. Each case study links the problem, implementation, decisions, evidence, limitations, and a working demonstration.
+A Next.js portfolio for software engineering, mathematical tools, and quantitative research.
 
 ## Project collection
 
-The [complete public directory](https://ashwiniyer.com/projects/explore) covers **39 owned public repositories**, alongside eight selected case studies (including the separately attributed NUSA team research). Its 28 browser experiences include 22 self-contained demo bundles served by this portfolio and six independently hosted projects. Search, discipline and runtime filters persist in shareable URLs; every entry explains the contribution, verification evidence, attribution, and limits.
+[Projects](https://ashwiniyer.com/projects) shows the public project grid, with search, discipline filters, GitHub links, and selected case studies.
 
-- `app/data/explorerProjects.js` is the complete directory registry. Private repositories are excluded; archived/team/fork work is explicitly labeled.
-- `npm run sync:explorer` copies 15 new demo bundles and actual screenshots through the explicit allowlists in `scripts/explorer-demo-config.mjs`. It refuses dirty source checkouts. Run each source project's build and tests first; generated `dist` bundles are built from the pinned checkout.
-- `public/project-previews/provenance.json` pins screenshot source commits and hashes. Demo manifests include shipped-file hashes and normalized source-file hashes. Inline demo data is fictional or explicitly identified historical research.
-- `tests/explorer.spec.js` checks all 39 entries, URL filters/reload/history, responsive details, demo resources and file hashes, worker dictionary loading, and classifier interactions. Local desktop/API tools link to their setup instructions instead of a nonfunctional hosted shell.
-
-The original seven case-study demos use the sync below. The new bundle sync preserves upstream attribution and license files, and points the optional interview AI workflow to local setup instructions.
-
-- `app/data/projects.js` and `additionalProjects.js` are the authoritative public project registry.
-- `app/projects/[slug]/page.js` renders static case studies with project-specific metadata.
-- `public/demos/` contains self-contained copies of the selected projects' public demo artifacts. No private repository source or personal data belongs here.
-- Each demo includes `provenance.json` with the source repository, commit, and SHA-256 file hashes. `scripts/sync-project-demos.mjs` refreshes these artifacts from sibling checkouts after their own tests/builds pass. Source changes should be committed before the final sync so the source link identifies the shipped code.
-- `UPDATE_PROJECT_PREVIEWS=1` while running `tests/projects.spec.js` refreshes actual interface screenshots. CI does not modify them.
-
-Run `npm run sync:demos` after committing the project sources. The sync refuses dirty source trees; `--allow-dirty` is only for local previews and marks those artifacts accordingly. Project demos are isolated static documents with relative assets, an explicit return link, and source attribution. The firmware copy retains its AGPL license and upstream notice.
-
-The collection includes factor-risk analysis, Fourier signal processing, NUCoop, firmware tooling, the Oura visualization library, fantasy draft modeling, Row2Reach, and the existing NUSA team research. Concept art is labeled separately from real interface screenshots. Research assumptions and synthetic demonstration data are stated on the relevant pages.
-
+- `app/data/explorerProjects.js` defines the grid entries.
+- `app/data/projects.js` and `app/data/additionalProjects.js` define the case studies.
+- `app/projects/[slug]/page.js` renders the case studies and their metadata.
 
 ## Getting Started
 

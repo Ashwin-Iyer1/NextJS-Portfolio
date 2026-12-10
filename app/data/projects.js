@@ -14,10 +14,6 @@ const coreProjects = [
       "A 15-factor equity risk model, brought out of the notebook and into an interactive portfolio workbench.",
     tags: ["Python", "TypeScript", "Risk models"],
     source: "https://github.com/Ashwin-Iyer1/Index-based-Factor-Decomposition",
-    demo: "/demos/factor-risk/index.html",
-    demoLabel: "Open risk workbench",
-    demoNote:
-      "Runs locally in your browser against a saved model fitted on August 7, 2026. No account or market-data key required.",
     role: "Personal research & implementation",
     status: "Interactive research tool",
     facts: [
@@ -88,7 +84,7 @@ const coreProjects = [
       },
     ],
     limitations:
-      "This is a dated research snapshot, not a live risk feed or a return forecast. The universe uses current index constituents, raw-close returns have corporate-action limitations, and Size is a dollar-volume proxy. The demo uses the fitted base factors; it does not refit the model or run the repository’s separate forecasting experiments.",
+      "This is a dated research snapshot, not a live risk feed or a return forecast. The universe uses current index constituents, raw-close returns have corporate-action limitations, and Size is a dollar-volume proxy. The workbench uses the fitted base factors. Model refitting and forecasting experiments are documented in the repository.",
   },
   {
     slug: "nucoop",
@@ -102,13 +98,9 @@ const coreProjects = [
     tags: ["JavaScript", "ONNX", "Browser extensions"],
     source:
       "https://github.com/Ashwin-Iyer1/NUWorks-Co-op-grader/tree/chrome-extension",
-    live: "https://nucoop.app/",
-    demo: "https://fine-tuned-resume-grading-model.vercel.app/",
-    demoLabel: "Try the matching demo",
-    demoNote:
-      "Fictional jobs and sample résumés run through the extension’s keyword matcher. This demo does not load the optional semantic model or connect to NUWorks.",
+    resource: { href: "https://nucoop.app/", label: "NUCoop website" },
     role: "Personal product & implementation",
-    status: "Browser extension + interactive demo",
+    status: "Browser extension",
     facts: [
       { value: "Local", label: "résumé parsing & inference" },
       { value: "2 layers", label: "eligibility + relevance" },
@@ -159,7 +151,7 @@ const coreProjects = [
       {
         title: "Show the ingredients",
         detail:
-          "The extension exposes keyword and AI scores separately and lets the user adjust their blend. The public demo isolates the keyword engine so it is quick to try and easy to inspect.",
+          "The extension exposes keyword and AI scores separately and lets the user adjust their blend. The keyword engine can be inspected independently of semantic scoring.",
       },
     ],
     evidence: [
@@ -177,7 +169,7 @@ const coreProjects = [
       },
     ],
     limitations:
-      "Match scores are relevance signals, not probabilities of getting hired. Semantic similarity can miss seniority, negation, and hard requirements. The production extension requires an authorized NUWorks session. Demo employers, roles, and résumé profiles are fictional; no live application is submitted.",
+      "Match scores are relevance signals, not probabilities of getting hired. Semantic similarity can miss seniority, negation, and hard requirements. The production extension requires an authorized NUWorks session.",
   },
   {
     slug: "firmware-workbench",
@@ -191,11 +183,6 @@ const coreProjects = [
     tags: ["Python", "JavaScript", "Binary formats"],
     source:
       "https://github.com/Ashwin-Iyer1/Uniden-Firmware-Decompilation-Tool",
-    live: "https://ashwin-iyer1.github.io/Uniden-Firmware-Decompilation-Tool/",
-    demo: "/demos/firmware/index.html",
-    demoLabel: "Explore the workbench",
-    demoNote:
-      "Try the included synthetic example without supplying a device image. Files are processed in browser memory. The tool does not flash hardware.",
     role: "Browser workbench & tooling extensions",
     status: "Local browser tool + Python codecs",
     facts: [
@@ -279,7 +266,7 @@ const coreProjects = [
       "NUSA team research into implied-volatility pricing around earnings and macro events, with historical options data and walk-forward straddle backtests.",
     tags: ["Python", "Options", "Backtesting"],
     source: "https://github.com/ArnMehta11/Equity_Volatility_Strategy",
-    live: "/projects/NUSA Spring 26 RS - Equity Vol. Project.pdf",
+    resource: { href: "/projects/NUSA Spring 26 RS - Equity Vol. Project.pdf", label: "Read presentation" },
     role: "NUSA team research contributor",
     status: "Research presentation",
     facts: [
