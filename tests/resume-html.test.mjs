@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { load } from "cheerio";
 import { extractResumeHtml } from "../app/resume/resume-html.mjs";
 
 test("embeds only the resume and preserves content with a nested heading hierarchy", () => {
@@ -16,14 +15,13 @@ test("embeds only the resume and preserves content with a nested heading hierarc
       </main><footer>Source footer</footer>
     </body></html>
   `);
-  const $ = load(html, null, false);
-  assert.equal($("html, head, body, main, style, nav, footer, h1, [id]").length, 0);
-  assert.equal($("header h2").text(), "Sample Resume");
-  assert.equal($("section h3").text(), "Education");
-  assert.equal($(".entry-heading h4").text(), "University");
-  assert.equal($(".date").text(), "2028");
-  assert.equal($("article > p").text(), "Degree & honors");
-  assert.equal($("li").text(), "Coursework");
+  assert.doesNotMatch(html, /<(?:html|head|body|main|style|nav|footer|h1)\b|\sid=/);
+  assert.doesNotMatch(html, /Source navigation|Source footer/);
+  assert.match(html, /<header><h2>Sample Resume<\/h2><\/header>/);
+  assert.match(html, /<section><h3>Education<\/h3>/);
+  assert.match(html, /<div class="entry-heading"><h4>University<\/h4><p class="date">2028<\/p><\/div>/);
+  assert.match(html, /<p><strong>Degree<\/strong> &amp; honors<\/p>/);
+  assert.match(html, /<li>Coursework<\/li>/);
 });
 
 test("strips active content, inline styles, unrelated classes, and unsafe URLs", () => {
@@ -37,17 +35,14 @@ test("strips active content, inline styles, unrelated classes, and unsafe URLs",
       <p><strong>Keep this text</strong></p>
     </section></main>
   `);
-  const $ = load(html, null, false);
-  assert.equal($("script, style, iframe, img, [style], [onclick], [onmouseover]").length, 0);
-  assert.equal($("a[href]").length, 0);
-  assert.equal($("div").attr("class"), "entry-heading");
-  assert.equal($(".date").attr("class"), "date");
-  assert.equal($("strong").text(), "Keep this text");
+  assert.doesNotMatch(html, /<(?:script|style|iframe|img)\b|\s(?:style|onclick|onmouseover|href)=/);
+  assert.match(html, /<div class="entry-heading"><p class="date">2026<\/p><\/div>/);
+  assert.match(html, /<strong>Keep this text<\/strong>/);
   assert.doesNotMatch(html, /alert|display:none/);
 });
 
 test("resolves source-relative links and retains safe contact links", () => {
-  const $ = load(extractResumeHtml(`
+  const html = extractResumeHtml(`
     <main id="resume"><section><h2>Links</h2>
       <a href="../Ashwin_Iyer_CV.pdf">PDF</a>
       <a href="resume.txt">Text</a>
@@ -55,8 +50,9 @@ test("resolves source-relative links and retains safe contact links", () => {
       <a href="tel:+15551234567">Phone</a>
       <a href="https://example.com/project">Project</a>
     </section></main>
-  `), null, false);
-  assert.deepEqual($("a").map((_, link) => $(link).attr("href")).get(), [
+  `);
+  const hrefs = Array.from(html.matchAll(/<a href="([^"]+)"/g), ([, href]) => href);
+  assert.deepEqual(hrefs, [
     "https://ashwin-iyer1.github.io/resume/Ashwin_Iyer_CV.pdf",
     "https://ashwin-iyer1.github.io/resume/docs/resume.txt",
     "mailto:sample@example.com",

@@ -39,6 +39,7 @@ This project uses `next/font/local` with self-hosted Fontsource fonts.
 ```bash
 npm run lint
 npm run audit:production
+node --test tests/resume-html.test.mjs
 npx playwright install chromium
 npm run test:ui:production
 ```
