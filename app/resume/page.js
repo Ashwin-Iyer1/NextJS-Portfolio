@@ -30,7 +30,6 @@ export default async function Resume() {
     <div className="page-shell resume">
       <header className="resume-header" id="page-content" tabIndex={-1}>
         <div>
-          <p className="resume-eyebrow">Curriculum Vitae</p>
           <h1 className="resume-title">Resume</h1>
         </div>
         <DownloadButton />
