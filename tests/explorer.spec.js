@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { explorerProjects } from "../app/data/explorerProjects";
+import { projects } from "../app/data/projects.mjs";
 
 test("Projects renders the complete grid without fetching repository data", async ({ page }) => {
   const databaseRequests = [];
@@ -12,9 +12,13 @@ test("Projects renders the complete grid without fetching repository data", asyn
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/projects");
   const cards = page.locator("#page-content article");
-  await expect(cards).toHaveCount(explorerProjects.length);
-  await expect(cards.getByRole("link", { name: /GitHub repository for/ })).toHaveCount(explorerProjects.length);
-  await expect(cards.locator("a[href*='/demos/'], img, picture, svg")).toHaveCount(0);
+  await expect(cards).toHaveCount(projects.length);
+  await expect(cards.getByRole("link")).toHaveCount(projects.length);
+  await expect(cards.locator("a[href^='/projects/'], a[href*='/demos/'], details, img, picture, svg")).toHaveCount(0);
+  await expect(cards.first().getByRole("link", { name: "NUSA Data Store", exact: true })).toHaveAttribute(
+    "href",
+    "https://github.com/NU-Systematic-Alpha/NUSA-Data-Store",
+  );
   expect(await cards.nth(0).evaluate((card) => card.offsetTop)).toBe(await cards.nth(1).evaluate((card) => card.offsetTop));
   expect(databaseRequests).toEqual([]);
 
@@ -23,12 +27,9 @@ test("Projects renders the complete grid without fetching repository data", asyn
   const second = await cards.nth(1).boundingBox();
   expect(second.y).toBeGreaterThanOrEqual(first.y + first.height);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-
-  await cards.first().getByText("Details", { exact: true }).click();
-  await expect(cards.first().locator("details")).toHaveAttribute("open", "");
 });
 
-test("search and discipline filters share a URL and open the relevant case study", async ({ page }) => {
+test("search and discipline filters share a URL and show the direct repository link", async ({ page }) => {
   await page.goto("/projects");
   await page.getByLabel("Discipline").selectOption("Mathematics & markets");
   const search = page.getByRole("searchbox", { name: "Search projects" });
@@ -37,8 +38,10 @@ test("search and discipline filters share a URL and open the relevant case study
   await expect(page).toHaveURL(/discipline=Mathematics.*&q=Fourier/);
   await page.reload();
   await expect(search).toHaveValue("Fourier");
-  await page.getByRole("link", { name: "Fourier signal lab", exact: true }).click();
-  await expect(page).toHaveURL(/\/projects\/fourier-lab$/);
+  await expect(page.getByRole("link", { name: "Fourier signal lab", exact: true })).toHaveAttribute(
+    "href",
+    "https://github.com/Ashwin-Iyer1/FourierSeries",
+  );
 });
 
 test("old project directory links preserve search and repo anchors", async ({ page }) => {
@@ -50,7 +53,7 @@ test("old project directory links preserve search and repo anchors", async ({ pa
 test("the project grid is readable before JavaScript loads", async ({ browser, baseURL }) => {
   const page = await browser.newPage({ javaScriptEnabled: false, baseURL });
   await page.goto("/projects");
-  await expect(page.locator("#page-content article")).toHaveCount(explorerProjects.length);
+  await expect(page.locator("#page-content article")).toHaveCount(projects.length);
   await page.close();
 });
 

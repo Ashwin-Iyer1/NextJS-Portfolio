@@ -323,16 +323,16 @@ test("Glacier stays fixed despite obsolete accent preferences while themes persi
   await expectFixedGlacier("rgb(156, 201, 223)");
 });
 
-test("selected work links to case studies without artwork or demos", async ({ page }) => {
+test("selected work links directly to repositories or products", async ({ page }) => {
   await openReturningVisit(page);
   const work = page.getByRole("region", { name: "Selected work" });
-  for (const [title, slug] of [
-    ["Equity factor risk model", "factor-risk"],
-    ["Fourier signal lab", "fourier-lab"],
-    ["NUCoop", "nucoop"],
-    ["Firmware workbench", "firmware-workbench"],
+  for (const [title, destination] of [
+    ["Equity factor risk model", "https://github.com/Ashwin-Iyer1/Index-based-Factor-Decomposition"],
+    ["Fourier signal lab", "https://github.com/Ashwin-Iyer1/FourierSeries"],
+    ["NUCoop", "https://nucoop.app/"],
+    ["Firmware workbench", "https://github.com/Ashwin-Iyer1/Uniden-Firmware-Decompilation-Tool"],
   ]) {
-    await expect(work.getByRole("link", { name: title, exact: true })).toHaveAttribute("href", `/projects/${slug}`);
+    await expect(work.getByRole("link", { name: title, exact: true })).toHaveAttribute("href", destination);
   }
   await expect(work.locator("img, svg, a[href*='/demos/']")).toHaveCount(0);
 });
@@ -553,7 +553,7 @@ test.describe("without JavaScript", () => {
       page.getByRole("link", { name: "Equity factor risk model", exact: true }),
     ).toHaveAttribute(
       "href",
-      "/projects/factor-risk",
+      "https://github.com/Ashwin-Iyer1/Index-based-Factor-Decomposition",
     );
     await expect(
       page.getByRole("link", { name: "Send an email", exact: true }),

@@ -1,4 +1,5 @@
 import createMDX from "@next/mdx";
+import { projectRedirects } from "./app/data/projects.mjs";
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -11,6 +12,7 @@ const nextConfig = {
         destination: "/projects",
         permanent: true,
       },
+      ...projectRedirects,
     ];
   },
   images: {

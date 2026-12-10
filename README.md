@@ -4,11 +4,9 @@ A Next.js portfolio for software engineering, mathematical tools, and quantitati
 
 ## Project collection
 
-[Projects](https://ashwiniyer.com/projects) shows the public project grid, with search, discipline filters, GitHub links, and selected case studies.
+[Projects](https://ashwiniyer.com/projects) shows the public project grid, with search, discipline filters, and direct links to repositories and products.
 
-- `app/data/explorerProjects.js` defines the grid entries.
-- `app/data/projects.js` and `app/data/additionalProjects.js` define the case studies.
-- `app/projects/[slug]/page.js` renders the case studies and their metadata.
+- `app/data/projects.mjs` defines the grid, homepage selections, and destinations for old project URLs.
 
 ## Getting Started
 
