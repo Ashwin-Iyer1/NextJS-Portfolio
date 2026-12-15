@@ -54,7 +54,9 @@ export default async function Resume() {
         )}
       </div>
       <p className="resume-fallback">
-        <a href={RESUME_HTML_URL}>View the standalone resume</a>
+        <a href="https://ashwin-iyer1.github.io/resume/Ashwin_Iyer_CV.pdf" target="_blank" rel="noopener noreferrer">
+          View the standalone resume
+        </a>
       </p>
     </div>
   );
