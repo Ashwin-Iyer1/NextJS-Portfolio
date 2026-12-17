@@ -68,6 +68,13 @@ const collection = [
     tags: ['JavaScript', 'Canvas LMS', 'Chrome extensions'],
   },
   {
+    repo: 'CS3200-Strava-Project', title: 'Stridez', category: 'Interactive products',
+    summary: 'A running app for recording runs and mapping their routes, with posts, comments, groups, friends, and leaderboards.',
+    attribution: 'CS 3200 team project · repository by RoboticReaper',
+    tags: ['Next.js', 'Flask', 'MySQL'],
+    href: 'https://github.com/RoboticReaper/CS3200-Strava-Project',
+  },
+  {
     repo: 'neuron-explorer', title: 'Neuron explorer', category: 'Machine learning',
     summary: 'An explorer for comparing model rollouts after perturbing individual MLP neurons in Qwen3.5-4B.',
     tags: ['Python', 'Model interpretability', 'Qwen'],
